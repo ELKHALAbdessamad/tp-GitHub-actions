@@ -1,0 +1,115 @@
+# Pipeline V4 - Multi-stages avec déploiement
+# Exercice 12 : Pipeline production avec stage Build et DeployRecette
+
+trigger:
+  - main
+
+variables:
+  MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+  MAVEN_OPTS: '-Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)'
+
+stages:
+# ====================================
+# Stage 1 : Build
+# ====================================
+- stage: Build
+  displayName: 'Build & Test'
+  jobs:
+  - job: BuildJob
+    displayName: 'Compilation et tests'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    # Cache Maven
+    - task: Cache@2
+      displayName: 'Cache Maven'
+      inputs:
+        key: 'maven | "$(Agent.OS)" | **/pom.xml'
+        path: $(MAVEN_CACHE_FOLDER)
+        restoreKeys: |
+          maven | "$(Agent.OS)"
+          maven
+
+    # Build et tests
+    - task: Maven@4
+      displayName: 'Maven clean verify'
+      inputs:
+        mavenPomFile: 'pom.xml'
+        goals: 'clean verify'
+        options: '-B -ntp $(MAVEN_OPTS)'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.17'
+        mavenVersionOption: 'Default'
+
+    # Couverture JaCoCo
+    - task: PublishCodeCoverageResults@2
+      displayName: 'Publier couverture JaCoCo'
+      inputs:
+        codeCoverageTool: 'JaCoCo'
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/target/site/jacoco/jacoco.xml'
+        reportDirectory: '$(System.DefaultWorkingDirectory)/target/site/jacoco'
+
+    # Copie et publication du JAR
+    - task: CopyFiles@2
+      displayName: 'Copier le JAR'
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/target'
+        Contents: '*.jar'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publier artefact app'
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+        artifactName: 'app'
+        publishLocation: 'pipeline'
+
+# ====================================
+# Stage 2 : Déploiement Recette
+# ====================================
+- stage: DeployRecette
+  displayName: 'Déploiement Recette'
+  dependsOn: Build
+  condition: |
+    and(
+      succeeded(),
+      eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    )
+  
+  jobs:
+  - deployment: DeployRecette
+    displayName: 'Déploiement environnement Recette'
+    pool:
+      vmImage: 'ubuntu-latest'
+    environment: 'recette'
+    
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          # Télécharger l'artefact
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Télécharger artefact app'
+            inputs:
+              artifactName: 'app'
+              targetPath: '$(Pipeline.Workspace)/app'
+
+          # Simuler le déploiement (exécution du JAR)
+          - task: Bash@3
+            displayName: 'Exécuter l\'application'
+            inputs:
+              targetType: 'inline'
+              script: |
+                echo "🚀 Déploiement sur l'environnement Recette"
+                echo "==========================================="
+                echo ""
+                echo "Artefact téléchargé :"
+                ls -lh $(Pipeline.Workspace)/app/
+                echo ""
+                echo "Exécution de l'application :"
+                java -jar $(Pipeline.Workspace)/app/*.jar
+                echo ""
+                echo "✅ Déploiement Recette terminé avec succès"

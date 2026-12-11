@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Configuration Java 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    
+    - name: Cache Maven
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ runner.os }}-maven-
+    
+    - name: Build avec Maven
+      run: mvn -B -ntp clean verify
+    
+    - name: Publication artefact
+      uses: actions/upload-artifact@v4
+      if: success()
+      with:
+        name: app
+        path: target/*.jar
+        retention-days: 7
+    
+    - name: Publication rapports de tests
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+        name: Tests JUnit
+        path: target/surefire-reports/TEST-*.xml
+        reporter: java-junit

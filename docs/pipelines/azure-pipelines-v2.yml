@@ -1,0 +1,27 @@
+# Pipeline V2 - Build et tests avec Maven@4
+# Exercice 9 : Ajout de la compilation et des tests
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- task: Maven@4
+  displayName: 'Maven clean verify'
+  inputs:
+    mavenPomFile: 'pom.xml'
+    goals: 'clean verify'
+    options: '-B -ntp'
+    publishJUnitResults: true
+    testResultsFiles: '**/surefire-reports/TEST-*.xml'
+    javaHomeOption: 'JDKVersion'
+    jdkVersionOption: '1.17'
+    mavenVersionOption: 'Default'
+
+- script: |
+    echo ""
+    echo "✅ Build terminé avec succès !"
+    echo "Tests exécutés : voir l'onglet Tests"
+  displayName: 'Message de fin'

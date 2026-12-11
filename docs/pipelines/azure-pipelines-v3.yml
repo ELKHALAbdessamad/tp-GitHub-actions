@@ -1,0 +1,60 @@
+# Pipeline V3 - Cache, couverture et artefacts
+# Exercice 11 : Optimisation avec cache Maven et publication d'artefacts
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+  MAVEN_OPTS: '-Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)'
+
+steps:
+# Cache Maven
+- task: Cache@2
+  displayName: 'Cache des dépendances Maven'
+  inputs:
+    key: 'maven | "$(Agent.OS)" | **/pom.xml'
+    path: $(MAVEN_CACHE_FOLDER)
+    restoreKeys: |
+      maven | "$(Agent.OS)"
+      maven
+
+# Build et tests
+- task: Maven@4
+  displayName: 'Maven clean verify'
+  inputs:
+    mavenPomFile: 'pom.xml'
+    goals: 'clean verify'
+    options: '-B -ntp $(MAVEN_OPTS)'
+    publishJUnitResults: true
+    testResultsFiles: '**/surefire-reports/TEST-*.xml'
+    javaHomeOption: 'JDKVersion'
+    jdkVersionOption: '1.17'
+    mavenVersionOption: 'Default'
+
+# Publication de la couverture JaCoCo
+- task: PublishCodeCoverageResults@2
+  displayName: 'Publier la couverture JaCoCo'
+  inputs:
+    codeCoverageTool: 'JaCoCo'
+    summaryFileLocation: '$(System.DefaultWorkingDirectory)/target/site/jacoco/jacoco.xml'
+    reportDirectory: '$(System.DefaultWorkingDirectory)/target/site/jacoco'
+
+# Copie du JAR pour l'artefact
+- task: CopyFiles@2
+  displayName: 'Copier le JAR'
+  inputs:
+    SourceFolder: '$(System.DefaultWorkingDirectory)/target'
+    Contents: '*.jar'
+    TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+# Publication de l'artefact
+- task: PublishPipelineArtifact@1
+  displayName: 'Publier l\'artefact app'
+  inputs:
+    targetPath: '$(Build.ArtifactStagingDirectory)'
+    artifactName: 'app'
+    publishLocation: 'pipeline'
