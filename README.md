@@ -2,9 +2,35 @@
 
 Système de réservation de salles développé dans le cadre du TP "Automatiser le pipeline CI/CD".
 
-## Description
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](.)
+[![Coverage](https://img.shields.io/badge/coverage-55%25-yellow)](.)
+[![Tests](https://img.shields.io/badge/tests-11%2F11-brightgreen)](.)
+[![Java](https://img.shields.io/badge/Java-17-orange)](.)
+[![Maven](https://img.shields.io/badge/Maven-3.9.9-blue)](.)
+
+## 📋 Description
 
 RoomBook API est une application Java permettant de gérer les réservations de salles. Le système empêche les chevauchements de réservations pour une même salle.
+
+## 📊 Statut du TP
+
+**Avancement** : 70% (7/13 exercices terminés)
+
+| Partie | Statut | Détails |
+|--------|--------|---------|
+| Exercices 1-6 | ✅ Terminé | Build local, tests, JaCoCo, Maven Wrapper |
+| Exercice 7 | 🔄 70% | Git OK, Azure DevOps en attente |
+| Exercices 8-13 | ⏳ Préparés | Pipelines prêts, besoin accès Azure |
+
+Voir [`docs/STATUT_FINAL.md`](docs/STATUT_FINAL.md) pour le détail complet.
+
+## 📚 Documentation
+
+- **[STATUT_FINAL.md](docs/STATUT_FINAL.md)** - Vue d'ensemble et tableau récapitulatif
+- **[RAPPORT_TP.md](docs/RAPPORT_TP.md)** - Rapport complet avec réponses aux questions
+- **[TP_PROGRESS.md](docs/TP_PROGRESS.md)** - Suivi détaillé de progression
+- **[COMMANDES.md](docs/COMMANDES.md)** - Référence de toutes les commandes
+- **[Pipelines](docs/pipelines/)** - 4 versions Azure Pipelines prêtes
 
 ## Prérequis
 
@@ -12,26 +38,68 @@ RoomBook API est une application Java permettant de gérer les réservations de 
 - Maven 3.9.9+
 - Git
 
-## Compilation et tests
+## 🧪 Tests et Couverture
+
+### Résultats des tests
+
+```bash
+./mvnw test
+```
+
+**Résultat** : ✅ 11/11 tests passent (100%)
+- SalleTest : 4 tests
+- ServiceReservationTest : 7 tests
+
+### Couverture JaCoCo
+
+```bash
+./mvnw clean verify
+```
+
+**Couverture globale** :
+- Instructions : 54.8%
+- Branches : 63.0%
+- Lignes : 60.5%
+
+Rapports : `target/site/jacoco/index.html`
+
+## 🏗️ Build et Exécution
+
+## 🏗️ Build et Exécution
+
+### Avec Maven local
 
 ```bash
 # Compilation
 mvn compile
 
-# Exécution des tests
+# Tests
 mvn test
 
-# Package (compile + test + JAR)
+# Package complet
 mvn package
 
-# Tests avec couverture JaCoCo
+# Tests avec couverture
 mvn clean verify
-
-# Nettoyage
-mvn clean
 ```
 
-## Exécution
+### Avec Maven Wrapper (recommandé)
+
+```bash
+# Compilation
+./mvnw compile
+
+# Tests
+./mvnw test
+
+# Package complet
+./mvnw package
+
+# Tests avec couverture
+./mvnw clean verify
+```
+
+### Exécution de l'application
 
 ```bash
 java -jar target/roombook-api-1.0.0-SNAPSHOT.jar

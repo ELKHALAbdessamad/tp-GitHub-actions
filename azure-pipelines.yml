@@ -1,0 +1,19 @@
+# Pipeline V1 - Message de bienvenue
+# Exercice 8 : Pipeline minimal
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- script: |
+    echo "🚀 Bienvenue dans le pipeline RoomBook API !"
+    echo "=================================="
+    echo "Version Java :"
+    java -version
+    echo ""
+    echo "Version Maven :"
+    mvn -version
+  displayName: 'Message de bienvenue et vérification des versions'
